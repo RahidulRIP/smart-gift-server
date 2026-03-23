@@ -27,7 +27,7 @@ const userSchema = new Schema<TUser>(
     },
     status: {
       type: String,
-      enum: ["IN_PROGRESS", "BLOCKED"],
+      enum: ["IN-PROGRESS", "BLOCKED"],
       default: "IN-PROGRESS",
     },
 
@@ -44,16 +44,27 @@ const userSchema = new Schema<TUser>(
 userSchema.pre("save", async function (next: any) {
   const user = this;
 
+  // শুধুমাত্র পাসওয়ার্ড নতুন হলে বা চেঞ্জ হলেই হ্যাশ করবে
+  if (!user.isModified('password')) {
+    return next();
+  }
+
   user.password = await bcrypt.hash(
     user.password,
     Number(config.bcrypt_salt_rounds),
   );
-
-  next();
 });
 
-userSchema.post("save", (doc, next) => {
+userSchema.post("save", function (doc) {
   doc.password = "";
-  next();
 });
+
+// ইউজারের পাসওয়ার্ড চেক করার জন্য স্ট্যাটিক মেথড (Manual Comparison)
+userSchema.statics.isPasswordMatched = async function (
+  plainTextPassword,
+  hashedPassword,
+) {
+  return await bcrypt.compare(plainTextPassword, hashedPassword);
+};
+
 export const User = model<TUser>("User", userSchema);

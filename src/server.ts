@@ -4,7 +4,9 @@ import app from "./app/app.js";
 
 async function main() {
   try {
-    await mongoose.connect(config.database_url as string);
+    await mongoose.connect(config.database_url as string, {
+      dbName: "smart-gift",
+    });
     console.log("✅ Database connected successfully!");
 
     app.listen(config.port, () => {
